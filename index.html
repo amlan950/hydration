@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HYDROBLT - The Ultimate Recovery Shot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@200..700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Oswald', sans-serif;
+            overflow: hidden; /* Prevents scrollbars during animation */
+        }
+        .text-shadow-lightning {
+            text-shadow: 0 0 10px #fff, 0 0 20px #fff, 0 0 30px #00aaff, 0 0 40px #00aaff, 0 0 50px #00aaff, 0 0 60px #00aaff, 0 0 70px #00aaff;
+        }
+        @keyframes flash {
+            0%, 100% { background-color: #111827; }
+            50% { background-color: #4b5563; }
+        }
+        .animate-flash {
+            animation: flash 0.2s ease-out;
+        }
+        @keyframes fadeInOut {
+            0%, 100% { opacity: 0; transform: scale(0.95); }
+            50% { opacity: 1; transform: scale(1); }
+        }
+        .fade-in-out {
+            animation: fadeInOut 1.5s ease-in-out;
+        }
+        #lightning-bolt {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 150px;
+            height: 100vh;
+            z-index: 20;
+            opacity: 0;
+            transition: opacity 0.1s ease-out;
+        }
+        #lightning-path {
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            animation: draw-lightning 0.5s linear forwards;
+        }
+        @keyframes draw-lightning {
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white flex items-center justify-center min-h-screen transition-colors duration-200">
+
+    <!-- Main Animation Container -->
+    <div id="animation-container" class="text-center">
+        <div id="verbiage-container" class="h-24 flex items-center justify-center">
+            <h2 id="animated-text" class="text-4xl md:text-6xl font-extrabold uppercase opacity-0"></h2>
+        </div>
+        <h1 id="main-title" class="text-7xl md:text-9xl font-black uppercase opacity-0 transition-opacity duration-1000">
+            HYDRO<span class="text-cyan-300">BLT</span>
+        </h1>
+    </div>
+
+    <!-- Lightning Bolt SVG -->
+    <svg id="lightning-bolt" viewBox="0 0 100 500" preserveAspectRatio="xMidYMax meet">
+      <path id="lightning-path" d="M50 0 L50 100 L30 150 L60 200 L40 280 L70 350 L50 500" stroke="white" stroke-width="3" fill="none" filter="url(#glow)"/>
+      <defs>
+        <filter id="glow">
+          <feGaussianBlur stdDeviation="3.5" result="coloredBlur"/>
+          <feMerge>
+            <feMergeNode in="coloredBlur"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+      </defs>
+    </svg>
+
+    <!-- Waiting List Section (Initially Hidden) -->
+    <div id="waiting-list" class="absolute bottom-0 left-0 w-full p-8 text-center opacity-0 transition-opacity duration-1000 transform translate-y-10">
+        <h3 class="text-2xl md:text-3xl font-bold mb-4">Be the First to Experience the Power.</h3>
+        <p class="mb-6 text-gray-300 max-w-md mx-auto">Join our waiting list and get exclusive access and discounts when we launch.</p>
+        <form id="waitlist-form" class="flex flex-col sm:flex-row justify-center items-center gap-4 max-w-lg mx-auto">
+            <input type="email" id="email-input" placeholder="Enter your email address" class="w-full sm:w-2/3 bg-gray-800 border-2 border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-cyan-400 transition-colors" required>
+            <button type="submit" class="w-full sm:w-1/3 bg-cyan-400 text-gray-900 font-bold rounded-lg px-6 py-3 hover:bg-cyan-300 transition-all transform hover:scale-105">
+                Join Now
+            </button>
+        </form>
+        <p id="confirmation-message" class="mt-4 text-green-400 font-semibold hidden">Thanks for joining! We'll be in touch.</p>
+    </div>
+
+    <!-- Start Button -->
+    <button id="start-button" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-cyan-500 text-gray-900 font-bold rounded-full px-10 py-5 text-2xl hover:bg-cyan-400 transition-all transform hover:scale-105 shadow-lg shadow-cyan-500/50">
+        Click to Experience
+    </button>
+
+    <script>
+        // --- DOM Element References ---
+        const startButton = document.getElementById('start-button');
+        const animationContainer = document.getElementById('animation-container');
+        const animatedText = document.getElementById('animated-text');
+        const mainTitle = document.getElementById('main-title');
+        const lightningBolt = document.getElementById('lightning-bolt');
+        const waitingListSection = document.getElementById('waiting-list');
+        const waitlistForm = document.getElementById('waitlist-form');
+        const emailInput = document.getElementById('email-input');
+        const confirmationMessage = document.getElementById('confirmation-message');
+        const body = document.body;
+
+        // --- Animation Data ---
+        const verbiage = [
+            "Recovery",
+            "Hydration",
+            "20 Grams of Protein",
+            "Packed in one tiny shot"
+        ];
+
+        // --- Sound Synthesis with Tone.js ---
+        // Creates a synth for the thunder sound. This avoids needing external audio files.
+        const thunderSynth = new Tone.NoiseSynth({
+            noise: {
+                type: 'brown',
+            },
+            envelope: {
+                attack: 0.005,
+                decay: 0.3,
+                sustain: 0,
+            },
+        }).toDestination();
+
+        const filter = new Tone.AutoFilter({
+            frequency: '8m',
+            baseFrequency: 200,
+            octaves: 5
+        }).toDestination().start();
+        thunderSynth.connect(filter);
+
+
+        // --- Utility Functions ---
+        /**
+         * A simple promise-based delay function.
+         * @param {number} ms - The delay in milliseconds.
+         * @returns {Promise<void>}
+         */
+        const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+        // --- Core Animation Logic ---
+        /**
+         * The main animation sequence.
+         */
+        async function runAnimation() {
+            // 1. Initial Thunder Rumble & Flash
+            Tone.start(); // Required to start audio context in the browser
+            thunderSynth.triggerAttackRelease("0.5");
+            body.classList.add('animate-flash');
+            await sleep(200); // Match flash animation duration
+            body.classList.remove('animate-flash');
+            
+            await sleep(500);
+
+            // 2. Animate through the verbiage array
+            for (const text of verbiage) {
+                animatedText.textContent = text;
+                animatedText.classList.add('fade-in-out');
+                await sleep(1500); // Match fade-in-out animation duration
+                animatedText.classList.remove('fade-in-out');
+                await sleep(100); // Brief pause between texts
+            }
+
+            animatedText.style.opacity = '0'; // Hide the text element
+            await sleep(500);
+
+            // 3. The Lightning Strike!
+            thunderSynth.triggerAttackRelease("0.3");
+            lightningBolt.style.opacity = '1';
+            body.classList.add('animate-flash');
+            // Trigger the SVG path animation by adding the class
+            document.getElementById('lightning-path').style.animation = 'draw-lightning 0.3s ease-out forwards';
+            
+            await sleep(100);
+            body.classList.remove('animate-flash');
+            await sleep(100);
+            body.classList.add('animate-flash');
+            await sleep(100);
+            body.classList.remove('animate-flash');
+
+            // 4. Reveal the Main Title
+            mainTitle.classList.add('text-shadow-lightning');
+            mainTitle.style.opacity = '1';
+
+            await sleep(500);
+            lightningBolt.style.opacity = '0'; // Fade out the bolt
+
+            // 5. Reveal the Waiting List Section
+            await sleep(1000);
+            mainTitle.classList.remove('text-shadow-lightning');
+            waitingListSection.style.opacity = '1';
+            waitingListSection.style.transform = 'translateY(0)';
+        }
+
+        // --- Event Listeners ---
+        startButton.addEventListener('click', () => {
+            startButton.style.transition = 'opacity 0.5s';
+            startButton.style.opacity = '0';
+            setTimeout(() => {
+                startButton.style.display = 'none';
+                runAnimation();
+            }, 500);
+        });
+
+        waitlistForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            // In a real application, you would send the email to a server here.
+            // For this demo, we'll just show a confirmation message.
+            console.log(`Email submitted: ${emailInput.value}`);
+            waitlistForm.style.display = 'none';
+            confirmationMessage.classList.remove('hidden');
+        });
+    </script>
+</body>
+</html>
